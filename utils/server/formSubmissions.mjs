@@ -120,24 +120,67 @@ export async function sendHubspotSubmission(payload, image, fetcher = fetch) {
       }
       // Verify what HubSpot will download before accepting the submission.
       // Never send our bearer token to the signed download URL.
-      const download = await fetcher(signedUrl.href, { redirect: "error" });
-      const downloadedType = download.headers.get("content-type")?.split(";")[0];
-      if (!download.ok || downloadedType !== image.type) {
-        throw new SubmissionError("Your photo could not be attached. Please try again.", 502);
-      }
+      const diagnostic = {
+        diagnosticId: randomUUID(),
+        stage: "download",
+        uploadStatus: response.status,
+        signedUrlStatus: signedResponse.status,
+        expectedContentType: image.type,
+        originalBytes: image.size,
+      };
       try {
-        // HubSpot can rewrite image metadata while leaving the picture intact.
-        // Validate the decoded image, not byte-for-byte file identity.
+        const download = await fetcher(signedUrl.href, { redirect: "error" });
+        const downloadedType = download.headers.get("content-type")?.split(";")[0];
+        diagnostic.downloadStatus = download.status;
+        // Log only a media type, never arbitrary response headers or bodies.
+        diagnostic.downloadedContentType = !downloadedType ? null
+          : /^[a-z0-9.+-]+\/[a-z0-9.+-]+$/i.test(downloadedType) && downloadedType.length <= 100
+            ? downloadedType : "unrecognised";
+        if (!download.ok) {
+          diagnostic.reason = "download_http_error";
+          throw new Error();
+        }
+        if (downloadedType !== image.type) {
+          diagnostic.reason = "content_type_mismatch";
+          throw new Error();
+        }
+        diagnostic.stage = "download_body";
         const downloadedBytes = Buffer.from(await download.arrayBuffer());
+        diagnostic.downloadedBytes = downloadedBytes.length;
         const options = { limitInputPixels: 40000000 };
+        diagnostic.stage = "original_metadata";
         const originalMetadata = await sharp(Buffer.from(await image.arrayBuffer()), options).metadata();
+        const metadataSummary = metadata => ({
+          format: metadata.format, width: metadata.width, height: metadata.height,
+          orientation: metadata.orientation ?? null,
+        });
+        diagnostic.original = metadataSummary(originalMetadata);
+        diagnostic.stage = "downloaded_metadata";
         const downloadedImage = sharp(downloadedBytes, options);
         const downloadedMetadata = await downloadedImage.metadata();
-        if (downloadedMetadata.format !== originalMetadata.format || downloadedMetadata.width !== originalMetadata.width || downloadedMetadata.height !== originalMetadata.height) {
-          throw new Error("Unexpected image format or dimensions");
+        diagnostic.downloaded = metadataSummary(downloadedMetadata);
+        // HubSpot may bake EXIF rotation into the pixels and reset orientation.
+        // Compare displayed dimensions so that normalisation is accepted.
+        diagnostic.stage = "compare_metadata";
+        if (downloadedMetadata.format !== originalMetadata.format) {
+          diagnostic.reason = "format_mismatch";
+          throw new Error();
         }
+        const originalSize = originalMetadata.autoOrient;
+        const downloadedSize = downloadedMetadata.autoOrient;
+        diagnostic.originalDisplaySize = originalSize;
+        diagnostic.downloadedDisplaySize = downloadedSize;
+        if (downloadedSize.width !== originalSize.width || downloadedSize.height !== originalSize.height) {
+          diagnostic.reason = "dimensions_mismatch";
+          throw new Error();
+        }
+        diagnostic.stage = "decode_downloaded_image";
         await downloadedImage.stats();
       } catch {
+        // Do not log the caught error: fetch/decoder errors can contain signed
+        // URLs or response data. The stage identifies transport/decode failures.
+        diagnostic.reason ||= "stage_failed";
+        console.error("[hubspot-photo-verification]", JSON.stringify(diagnostic));
         throw new SubmissionError("Your photo could not be attached. Please try again.", 502);
       }
       const photoField = fields.find(field => field.name === payload.hubspotFileField);
