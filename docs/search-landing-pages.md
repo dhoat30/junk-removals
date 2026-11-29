@@ -1,6 +1,6 @@
 # Google Search landing pages
 
-Four statically generated landing pages extend the existing Next.js website. The homepage stays available at `/`. All pages share the existing header, hero, `MovingQuoteLeadForm`, service cards, process, coverage, FAQ and footer components. A reusable `ServiceInformationSection` adds collection guidance and pricing explanations using the existing red, charcoal and neutral design tokens.
+Five statically generated landing pages extend the existing Next.js website. The homepage stays available at `/`. All pages share the existing header, hero, `MovingQuoteLeadForm`, service cards, process, coverage, FAQ and footer components. A reusable `ServiceInformationSection` adds collection guidance and pricing explanations using the existing red, charcoal and neutral design tokens.
 
 ## Ad-group mapping
 
@@ -82,3 +82,16 @@ These references record the original research behind the owner-approved indicati
 ## Owner photo gallery
 
 The shared gallery uses the owner’s two numbered before/after pairs and seven collection photos from `public/images`. Optimised, auto-oriented WebP copies live in `public/gallery` (11 images, around 3.5 MB total); source JPEGs are retained. `utils/removalGallery.mjs` supplies the image pairs, dimensions and alt text. The section appears on all four service landing pages, the homepage and the dedicated quote page. On the homepage it fills the gallery block or inserts one after the service cards. Two featured comparisons support dragging, touch and keyboard arrows; the remaining photos open in the existing enlarged photo viewer.
+
+
+## Commercial and office rubbish removal
+
+`/commercial-rubbish-removal-auckland` adds original copy for office furniture, moves and downsizing, end-of-lease clear-outs, storerooms, workplace equipment and small refurbishment clean-ups. It shares the existing quote form and uses a distinct commercial enquiry name. The services menu, default homepage cards, footer and sitemap link to it.
+
+Inspiration supplied by the owner: [All Heart NZ](https://allheartnz.org.nz/) for reuse and resource recovery; [Junk2Go commercial waste removal](https://junk2go.co.nz/commercial-waste-removal/) for workplace collection scope; [0800 DumpMe office items](https://0800dumpme.co.nz/services/office-items/) for office item examples and access/timing considerations. Competitor statistics, partnerships, licences and service guarantees are not attributed to Junk Removals.
+
+Commercial pricing explains quote factors and inclusions without displaying the household price guide (`priceGuide: false`). `areasTitle` provides a commercial coverage heading. Existing service pages retain their price examples and headings. Donation and recycling depend on item condition and facility acceptance; collection windows and dismantling require agreement. Secure data erasure and confidential document destruction are not advertised as included services.
+
+Validation: production build passed with the new static route; HTTP 200, single H1 and quote form, commercial enquiry context, sitemap inclusion and absence of household pricing checked. Desktop browser layout and FAQ expansion verified. No live enquiry was submitted. Changes remain local and have not been deployed.
+
+The commercial page sets `showGallery: false` to omit the residential photo gallery and its desktop/mobile navigation link. Other pages keep the gallery by default.

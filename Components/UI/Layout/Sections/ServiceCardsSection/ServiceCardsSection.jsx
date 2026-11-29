@@ -1,6 +1,7 @@
 import Container from "@mui/material/Container";
 import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
+import BusinessOutlinedIcon from "@mui/icons-material/BusinessOutlined";
 import HomeOutlinedIcon from "@mui/icons-material/HomeOutlined";
 import ChairOutlinedIcon from "@mui/icons-material/ChairOutlined";
 import KitchenOutlinedIcon from "@mui/icons-material/KitchenOutlined";
@@ -14,6 +15,7 @@ import { JUNK_REMOVAL_SERVICE_CARDS } from "@/utils/junkRemovalServices";
 import styles from "./ServiceCardsSection.module.scss";
 
 const SERVICE_ICONS = {
+  office: BusinessOutlinedIcon,
   household: HomeOutlinedIcon,
   furniture: ChairOutlinedIcon,
   appliances: KitchenOutlinedIcon,

@@ -55,6 +55,7 @@ ElevationScroll.propTypes = {
 
 export default function ResponsiveNavbar(props) {
   const sectionHref = href => props.localSections && href.startsWith("/#") ? href.slice(1) : href;
+  const visibleLinks = headerLinks.filter(item => props.showGallery !== false || item.url !== "#before-after-gallery");
   const theme = useTheme();
   const pathname = usePathname();
   const [desktopMenuIndex, setDesktopMenuIndex] = useState(-1);
@@ -77,7 +78,7 @@ export default function ResponsiveNavbar(props) {
     handleDrawerClose();
   };
 
-  const desktopMenuItems = headerLinks.map((item, index) => {
+  const desktopMenuItems = visibleLinks.map((item, index) => {
     const isOpen = desktopMenuIndex === index;
 
     return (
@@ -177,7 +178,7 @@ export default function ResponsiveNavbar(props) {
     );
   });
 
-  const mobileMenuItems = headerLinks.map((item, index) => (
+  const mobileMenuItems = visibleLinks.map((item, index) => (
     <li className="flex-auto text-center relative parent-list-item" key={item.id || item.label}>
       <Box
         component={item.subLinks ? "button" : "a"}

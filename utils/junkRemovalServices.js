@@ -1,5 +1,11 @@
 export const JUNK_REMOVAL_SERVICE_CARDS = [
   {
+    title: "Commercial and office rubbish removal",
+    description: "Office furniture, workplace clutter and premises clear-outs. We handle the loading.",
+    icon: "office",
+    cta_link: { url: "/commercial-rubbish-removal-auckland" },
+  },
+  {
     title: "Household junk removal",
     description: "Clutter, boxes and broken stuff, gone in one trip.",
     icon: "household",

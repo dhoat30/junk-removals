@@ -23,20 +23,20 @@ export default function ServiceLandingPage({ page, slug }) {
       ] },
     ],
   };
-  const pricing = <ServiceInformationSection id="pricing" {...page.pricing} examples={REMOVAL_PRICE_GUIDES[page.adGroup === "Furniture & Couch" ? "items" : "loads"]} muted />;
+  const pricing = <ServiceInformationSection id="pricing" {...page.pricing} examples={page.priceGuide === false ? undefined : REMOVAL_PRICE_GUIDES[page.adGroup === "Furniture & Couch" ? "items" : "loads"]} muted />;
   const information = <ServiceInformationSection id="collection-details" {...page.information} />;
   return (
     <>
-      <Header localSections />
+      <Header localSections showGallery={page.showGallery !== false} />
       <main>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
         <LandingPageHeroSection title={page.headline} description={page.intro} aboveTitleUsp="Locally owned. Auckland-wide."
           uspData={{ text_usp: page.benefits.map(value => ({ value })) }} image={page.image} formName={page.formName} />
         <ServiceCardsSection title={page.servicesTitle} description={page.servicesDescription} cards={page.cards} quoteHref="#get-free-quote" columns={3} />
-        <BeforeAfterGallerySection {...DEFAULT_REMOVAL_GALLERY_SECTION} />
+        {page.showGallery !== false && <BeforeAfterGallerySection {...DEFAULT_REMOVAL_GALLERY_SECTION} />}
         {page.adGroup === "Cost & Waste" ? <>{pricing}{information}</> : <>{information}{pricing}</>}
         <RegularProcess title={`<h2>${page.processTitle}</h2>`} cards={page.processCards} ctaArray={[{ link: { url: "#get-free-quote", title: "Get my free quote" } }]} />
-        <AreasCoveredSection title={`${page.adGroup === "Furniture & Couch" ? "Furniture collection" : page.adGroup === "Rubbish Removal" ? "Rubbish removal" : "Junk and rubbish pickups"} across Auckland`}
+        <AreasCoveredSection title={page.areasTitle || `${page.adGroup === "Furniture & Couch" ? "Furniture collection" : page.adGroup === "Rubbish Removal" ? "Rubbish removal" : "Junk and rubbish pickups"} across Auckland`}
           description="Central Auckland, North Shore, West Auckland, East Auckland and South Auckland. Check the areas below and send your address so we can confirm collection availability."
           quoteHref="#get-free-quote" />
         <FaqAccordionSection id="faqs" title={page.faqTitle} description="A few useful details before you arrange your collection. You can also call us to talk through the job." qaData={page.faqs} />
