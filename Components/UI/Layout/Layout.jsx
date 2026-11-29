@@ -40,7 +40,6 @@ export default function Layout({
   serviceJobs,
 }) {
   if (!sections) return null;
-  console.log(sections[4] )
   const sectionsJSX = sections.map((section, index) => {
 
     // if (4 === 4) {

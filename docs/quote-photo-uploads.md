@@ -62,3 +62,23 @@ The supplied failing invocation showed a JPEG changing from stored dimensions 40
 Verification now compares Sharp’s `metadata.autoOrient` dimensions for both images, accounting for EXIF orientation before judging size. Format, content-type and full decoding checks remain in place. Diagnostics also record `originalDisplaySize` and `downloadedDisplaySize`. This accepts orientation normalisation without accepting arbitrary width/height swaps or resized images.
 
 All 68 tests pass, including actual generated JPEGs normalised from all eight EXIF orientation values, rotated images that were also resized, and swaps without matching EXIF orientation. Providers are mocked; live HubSpot import still needs verification after deployment with the reported photo.
+
+
+## Multi-photo final confirmation diagnostics
+
+The message “HubSpot could not confirm your quote and photos” identifies the final formsnext submission/receipt stage, after a photo upload GUID has been received. This is separate from the single-photo EXIF validation failure.
+
+The published form was checked again: its required email field and `allowMultipleFiles: true` remain present and its region is `ap1`. Two intentionally invalid requests omitting the required email (without photos or customer details) returned HTTP 400 with `accepted: false` and `REQUIRED_FIELD` validation in iframe HTML. These were rejected validation probes, not successful quote submissions. The real response shape is covered in regression tests; no valid enquiry or customer email was sent.
+
+The final submission now parses receipts on non-2xx responses too. On failure, one `[hubspot-multiple-photo-submission]` log records the HTTP status, response format, acceptance flag, whether the form matches, validation codes/known field names, and any structured submission error code. It also distinguishes unreadable confirmations, transport/body failures and mismatched forms. Customer values, raw response/error text, URLs, upload GUIDs, account/form IDs and credentials are excluded. Successful status alone still cannot confirm delivery; explicit acceptance for the intended form is required. An ambiguous submission is not automatically retried.
+
+All 76 tests passed, including rejected HTML receipts, malformed/unrecognised confirmations, wrong forms, rate limits, network/body failures, redaction and accepted iframe receipts. To diagnose the reported three-photo failure, retry with the updated code and inspect the new diagnostic in the failed invocation. The screenshot alone does not establish which final submission check failed.
+
+
+## Multi-photo phone format correction
+
+The supplied diagnostic identified `INVALID_FORMATTED_PHONE_FORMAT` for `phone`: upload was already confirmed, and the final formsnext request rejected a local-format phone number. The native embed sends phone values with an international prefix. Multi-photo submission now formats recognised New Zealand numbers before adding them to both the multipart phone field and `hs_context.fieldValues`. For example `027 123 4567` becomes `+64271234567`, and `(09) 887-7643` becomes `+6498877643`. Existing international numbers retain their country code, `00` prefixes are converted to `+`, and bare `64` and written `+64 (0)` forms are supported. Extensions, ambiguous numbers without an area code, and malformed input are not silently reinterpreted. The original enquiry data and admin email retain the visitor’s entered number. A further formatted-phone rejection now shows specific phone-number guidance instead of the generic photo error.
+
+Provider validation was checked with intentionally invalid requests omitting the form’s required email. With the full embed source context, a local-format test number produced both a required-email rejection and the phone-format rejection; its `+64` equivalent produced only the required-email rejection. Both returned `accepted: false`; no successful quote or email was generated. An earlier probe without the complete embed source context returned 403 and was inconclusive.
+
+All 92 tests pass. Added cases cover NZ mobile/landline/toll-free inputs, international prefixes, empty/ambiguous/malformed inputs, matching multipart/context values, unchanged original fields, and actionable rejection handling. A successful live multi-photo enquiry remains to be checked with the updated code.

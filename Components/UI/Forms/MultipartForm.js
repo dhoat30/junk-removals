@@ -280,7 +280,6 @@ export default function MultipartForm({
       axios(configSendMail),
     ])
       .then(function (response) {
-        console.log(response);
         if (response[0].status === 200) {
           setIsLoading(false);
           setIsSuccess(true);

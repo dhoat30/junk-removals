@@ -90,7 +90,7 @@ test('HubSpot receives ten files together and submits their confirmed upload GUI
       }
       assert.match(url, /submissions\/v3\/public\/submit\/formsnext\/multipart/);
       assert.equal(options.body.get('0-1/email'), payload.email);
-      assert.equal(options.body.get('0-1/phone'), '0271234567');
+      assert.equal(options.body.get('0-1/phone'), '+64271234567');
       assert.equal(options.body.get('0-1/hs_google_click_id'), 'test-gclid');
       assert.equal(options.body.get('0-1/junk_photo'), uploadGuid);
       const context = JSON.parse(options.body.get('hs_context'));
@@ -188,4 +188,104 @@ test('ten larger photos are recompressed to the combined request budget sequenti
   assert.equal(result.length, 10);
   assert.ok(result.every(image => image.type === 'image/jpeg'));
   assert.ok(result.reduce((sum, image) => sum + image.size, 0) <= MAX_QUOTE_IMAGES_BYTES);
+});
+
+for (const scenario of ['validation-html', 'rejected-json', 'unrecognised', 'wrong-form', 'rate-limit', 'network', 'body']) {
+  test(`multi-photo diagnostics explain ${scenario} without logging customer data`, async t => {
+    process.env.HUBSPOT_API_KEY = 'private-test-token';
+    const logger = t.mock.method(console, 'error', () => {});
+    const rejection = {
+      formGuid: payload.hubspotFormID, accepted: false,
+      validationResults: [{ formSubmissionValidationType: 'INVALID_EMAIL', fieldName: 'email', localizedVisitorErrorMessage: 'private-customer@example.com is invalid', value: 'private-customer@example.com' }],
+    };
+    let calls = 0;
+    await assert.rejects(sendHubspotSubmission(payload, photos.slice(0, 3), async () => {
+      calls++;
+      if (calls === 1) return Response.json(definition, { headers: { 'x-origin-hublet': 'ap1' } });
+      if (calls === 2) return Response.json({ uploadGuid }, { status: 202 });
+      if (scenario === 'network') throw new Error('private-customer@example.com signed-url-secret');
+      if (scenario === 'body') return { status: 200, text: async () => { throw new Error('private-response-secret'); } };
+      if (scenario === 'validation-html') return new Response(`<script type="text/javascript">/* <![CDATA[ */ window.parent.postMessage(${JSON.stringify(rejection)}, "*") /* ]]> */</script>`, { status: 400 });
+      if (scenario === 'rejected-json') return Response.json(rejection);
+      if (scenario === 'unrecognised') return new Response('<html>private-response-secret</html>');
+      if (scenario === 'wrong-form') return Response.json({ accepted: true, formGuid: 'different-private-form' });
+      return Response.json({ ...rejection, formSubmissionError: 'TOO_MANY_REQUESTS' }, { status: 429 });
+    }), /HubSpot could not confirm your quote and photos/);
+    assert.equal(calls, 3, 'never retry an ambiguous submission');
+    assert.equal(logger.mock.calls.length, 1);
+    const [label, json] = logger.mock.calls[0].arguments;
+    assert.equal(label, '[hubspot-multiple-photo-submission]');
+    const log = JSON.parse(json);
+    assert.equal(log.photoCount, 3);
+    const reasons = { 'validation-html': 'http_error', 'rejected-json': 'submission_rejected', unrecognised: 'unrecognised_confirmation', 'wrong-form': 'form_mismatch', 'rate-limit': 'http_error', network: 'stage_failed', body: 'stage_failed' };
+    assert.equal(log.reason, reasons[scenario]);
+    if (scenario === 'validation-html') {
+      assert.equal(log.httpStatus, 400);
+      assert.equal(log.responseFormat, 'html');
+      assert.equal(log.accepted, false);
+      assert.equal(log.formMatches, true);
+      assert.deepEqual(log.validationErrors, [{ type: 'INVALID_EMAIL', field: 'email' }]);
+    }
+    if (scenario === 'rate-limit') assert.equal(log.submissionError, 'TOO_MANY_REQUESTS');
+    for (const secret of [payload.email, payload.hubspotFormID, uploadGuid, 'private-', 'signed-url-secret', '<script', 'https://']) {
+      assert.ok(!json.includes(secret), `diagnostic must not log ${secret}`);
+    }
+  });
+}
+
+test('realistic iframe HTML confirmation succeeds without diagnostic errors', async t => {
+  process.env.HUBSPOT_API_KEY = 'fake-token';
+  const logger = t.mock.method(console, 'error', () => {});
+  let calls = 0;
+  await sendHubspotSubmission(payload, photos.slice(0, 3), async () => {
+    calls++;
+    if (calls === 1) return Response.json(definition, { headers: { 'x-origin-hublet': 'ap1' } });
+    if (calls === 2) return Response.json({ uploadGuid }, { status: 202 });
+    return new Response(`<script type="text/javascript">/* <![CDATA[ */ window.parent.postMessage(${JSON.stringify({ formGuid: payload.hubspotFormID, accepted: true, automaticLinker: false })}, "*") /* ]]> */</script>`);
+  });
+  assert.equal(calls, 3);
+  assert.equal(logger.mock.calls.length, 0);
+});
+
+for (const [input, expected] of [
+  ['0271234567', '+64271234567'], ['027 123 4567', '+64271234567'],
+  ['(09) 887-7643', '+6498877643'], ['0800 123 456', '+64800123456'],
+  ['0064 27 123 4567', '+64271234567'], ['64271234567', '+64271234567'],
+  ['+64 (0)27 123 4567', '+64271234567'], ['+64 27 123 4567', '+64271234567'],
+  ['+61 412 345 678', '+61412345678'], ['0061 412 345 678', '+61412345678'],
+  ['', ''], ['8877643', '8877643'], ['0271234567 ext 2', '0271234567 ext 2'],
+  ['+64+271234567', '+64+271234567'], ['letters0271234567', 'letters0271234567'],
+]) {
+  test(`multi-photo phone formatting preserves meaning for ${JSON.stringify(input)}`, async () => {
+    process.env.HUBSPOT_API_KEY = 'fake-token';
+    const localPayload = { ...payload, hubspotFormObject: [{ name: 'email', value: payload.email }, { name: 'phone', value: input }] };
+    let calls = 0;
+    await sendHubspotSubmission(localPayload, photos.slice(0, 4), async (_url, options) => {
+      calls++;
+      if (calls === 1) return Response.json(definition, { headers: { 'x-origin-hublet': 'ap1' } });
+      if (calls === 2) return Response.json({ uploadGuid }, { status: 202 });
+      assert.equal(options.body.get('0-1/phone'), expected);
+      assert.equal(JSON.parse(options.body.get('hs_context')).fieldValues['0-1/phone'], expected);
+      assert.equal(options.body.get('0-1/email'), payload.email);
+      assert.equal(options.body.get('0-1/junk_photo'), uploadGuid);
+      return Response.json({ formGuid: payload.hubspotFormID, accepted: true });
+    });
+    assert.equal(calls, 3);
+    assert.equal(localPayload.hubspotFormObject[1].value, input, 'original enquiry remains unchanged');
+  });
+}
+
+test('a rejected phone produces actionable guidance without losing its diagnostic or retrying', async t => {
+  process.env.HUBSPOT_API_KEY = 'fake-token';
+  const logger = t.mock.method(console, 'error', () => {});
+  let calls = 0;
+  await assert.rejects(sendHubspotSubmission(payload, photos.slice(0, 4), async () => {
+    calls++;
+    if (calls === 1) return Response.json(definition);
+    if (calls === 2) return Response.json({ uploadGuid }, { status: 202 });
+    return new Response(`<script>window.parent.postMessage(${JSON.stringify({ formGuid: payload.hubspotFormID, accepted: false, validationResults: [{ formSubmissionValidationType: 'INVALID_FORMATTED_PHONE_FORMAT', fieldName: 'phone' }] })}, '*')</script>`, { status: 400 });
+  }), /phone number with an area or country code/);
+  assert.equal(calls, 3);
+  const diagnostic = JSON.parse(logger.mock.calls[0].arguments[1]);
+  assert.deepEqual(diagnostic.validationErrors, [{ type: 'INVALID_FORMATTED_PHONE_FORMAT', field: 'phone' }]);
 });

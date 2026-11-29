@@ -214,7 +214,6 @@ export default function GetQuoteForm({
       axios(configSendMail),
     ])
       .then(function (response) {
-        console.log(response);
         if (response[0].status === 200) {
           setIsLoading(false);
           setIsSuccess(true);
