@@ -95,3 +95,10 @@ Commercial pricing explains quote factors and inclusions without displaying the 
 Validation: production build passed with the new static route; HTTP 200, single H1 and quote form, commercial enquiry context, sitemap inclusion and absence of household pricing checked. Desktop browser layout and FAQ expansion verified. No live enquiry was submitted. Changes remain local and have not been deployed.
 
 The commercial page sets `showGallery: false` to omit the residential photo gallery and its desktop/mobile navigation link. Other pages keep the gallery by default.
+
+
+## Pricing page temporarily hidden — 4 December 2026
+
+At the owner’s request following poor-quality leads, `/rubbish-removal-cost-auckland` is withdrawn from generated service pages, header/footer links and the sitemap. A temporary redirect sends existing visitors to `/rubbish-removal-auckland`. The content remains in `SERVICE_LANDING_PAGES` with `hidden: true` so it can be restored. Other service pages retain their existing pricing sections. No advertising campaign settings were changed.
+
+To restore the page, remove its `hidden` flag, remove the temporary redirect in `next.config.js`, and restore its header menu entry. Static generation, footer links and the sitemap then pick it up automatically.

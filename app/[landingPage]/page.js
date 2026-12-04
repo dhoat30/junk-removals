@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import ServiceLandingPage from "@/Components/Pages/ServiceLandingPage/ServiceLandingPage";
-import { SERVICE_LANDING_PAGES, getServiceLandingPage } from "@/utils/serviceLandingPages.mjs";
+import { LANDING_PAGE_LINKS, getServiceLandingPage } from "@/utils/serviceLandingPages.mjs";
 import { SITE_NAME, SITE_URL } from "@/utils/siteMetadata";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
-  return Object.keys(SERVICE_LANDING_PAGES).map(landingPage => ({ landingPage }));
+  return LANDING_PAGE_LINKS.map(({ slug }) => ({ landingPage: slug }));
 }
 export async function generateMetadata({ params }) {
   const { landingPage } = await params;

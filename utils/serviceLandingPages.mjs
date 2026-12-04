@@ -231,6 +231,7 @@ export const SERVICE_LANDING_PAGES = {
     ctaTitle: "Make space for what’s next at work.", ctaDescription: "Send your office photos, item list and Auckland address. We will help you plan a fixed-price commercial rubbish collection.",
   },
   "rubbish-removal-cost-auckland": {
+    hidden: true, // Temporarily withdrawn; retain the copy for later restoration.
     label: "Removal costs & pricing", adGroup: "Cost & Waste",
     title: "Rubbish Removal Cost Auckland | Fixed-Price Quotes",
     description: "Understand Auckland rubbish removal prices: load size, material, access and disposal. Get a fixed quote with labour, loading, transport and tip fees included.",
@@ -285,7 +286,7 @@ export const SERVICE_LANDING_PAGES = {
   },
 };
 
-export const LANDING_PAGE_LINKS = Object.entries(SERVICE_LANDING_PAGES).map(([slug, page]) => ({ slug, label: page.label, adGroup: page.adGroup }));
+export const LANDING_PAGE_LINKS = Object.entries(SERVICE_LANDING_PAGES).filter(([, page]) => !page.hidden).map(([slug, page]) => ({ slug, label: page.label, adGroup: page.adGroup }));
 export function getServiceLandingPage(slug) {
-  return Object.hasOwn(SERVICE_LANDING_PAGES, slug) ? SERVICE_LANDING_PAGES[slug] : null;
+  return Object.hasOwn(SERVICE_LANDING_PAGES, slug) && !SERVICE_LANDING_PAGES[slug].hidden ? SERVICE_LANDING_PAGES[slug] : null;
 }

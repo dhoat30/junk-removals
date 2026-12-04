@@ -9,6 +9,13 @@ const withBundleAnalyzer = require('@next/bundle-analyzer')({
 
 /** @type {import('next').NextConfigp} */
 const nextConfig = {
+    async redirects() {
+        return [{
+            source: "/rubbish-removal-cost-auckland",
+            destination: "/rubbish-removal-auckland",
+            permanent: false, // Temporary while the pricing page is withdrawn.
+        }];
+    },
     // Keep verification builds from overwriting the running development server.
     distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
 
