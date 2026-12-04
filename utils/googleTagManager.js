@@ -1,5 +1,7 @@
 "use client";
 
+import { googleAdsUserData } from "./googleAdsUserData.mjs";
+
 export function sendFormSubmissionToGoogleTagManager({
   eventName = "quote_form_submission",
   formName = "Moving Quote",
@@ -12,7 +14,11 @@ export function sendFormSubmissionToGoogleTagManager({
   if (typeof window === "undefined") return false;
 
   window.dataLayer = window.dataLayer || [];
+  // GTM's version-2 data layer merges nested objects. Clear the previous
+  // lead's match keys before publishing this conversion's data.
+  window.dataLayer.push({ user_data: null });
   window.dataLayer.push({
+    user_data: googleAdsUserData(formData),
     event: eventName,
     formName,
     transaction_id: transactionId,
